@@ -11,7 +11,11 @@ images.
 - [`nn.ipynb`](./nn.ipynb) — data preparation, model implementation, training,
   and evaluation.
 - [`figure.jpg`](./figure.jpg) — handwritten notes used while deriving the
-  forward and backward propagation equations.
+  equations below.
+
+### Handwritten notes
+
+![Handwritten neural-network notes](./figure.jpg)
 
 ## Network and equations
 
@@ -19,56 +23,51 @@ Each image is flattened into a 784-element input vector and normalized to
 `[0, 1]`. The network has one hidden layer with 10 ReLU units and an output
 layer with 10 softmax units, one for each digit class.
 
-Let \(X \in \mathbb{R}^{784 \times m}\) contain \(m\) images, with one image per
-column. The forward pass is:
+In the equations below, each **column** is one image, and `m` is the number of
+images in the batch. `W` means weights, `b` means biases, `Z` is the
+pre-activation value, and `A` is the activation/output.
 
-\[
-A^{[0]} = X
-\]
-\[
-Z^{[1]} = W^{[1]}A^{[0]} + b^{[1]}, \qquad
-A^{[1]} = \operatorname{ReLU}(Z^{[1]})
-\]
-\[
-Z^{[2]} = W^{[2]}A^{[1]} + b^{[2]}, \qquad
-A^{[2]} = \operatorname{softmax}(Z^{[2]})
-\]
+**Forward pass**
 
-The activation functions are:
+```text
+A[0] = X
+Z[1] = W[1] · A[0] + b[1]
+A[1] = ReLU(Z[1])
+Z[2] = W[2] · A[1] + b[2]
+A[2] = softmax(Z[2])
+```
 
-\[
-\operatorname{ReLU}(z) = \max(0, z)
-\]
-\[
-\operatorname{softmax}(z)_k =
-\frac{e^{z_k}}{\sum_j e^{z_j}}
-\]
+**Activations**
 
-Labels are converted to one-hot vectors \(Y\). For a batch of \(m\) examples,
-the backpropagation equations are:
+```text
+ReLU(z)       = max(0, z)
+softmax(z)[k] = exp(z[k]) / sum(exp(z[j]) for every class j)
+```
 
-\[
-dZ^{[2]} = A^{[2]} - Y
-\]
-\[
-dW^{[2]} = \frac{1}{m}dZ^{[2]}(A^{[1]})^T, \qquad
-db^{[2]} = \frac{1}{m}\sum_{\text{examples}} dZ^{[2]}
-\]
-\[
-dZ^{[1]} = (W^{[2]})^T dZ^{[2]}
-\odot \operatorname{ReLU}'(Z^{[1]})
-\]
-\[
-dW^{[1]} = \frac{1}{m}dZ^{[1]}X^T, \qquad
-db^{[1]} = \frac{1}{m}\sum_{\text{examples}} dZ^{[1]}
-\]
+Labels are converted to one-hot vectors `Y`. Backpropagation calculates the
+gradients for the output layer first, then propagates them to the hidden layer.
 
-The parameters are updated using learning rate \(\alpha\):
+**Backpropagation**
 
-\[
-W^{[l]} \leftarrow W^{[l]} - \alpha dW^{[l]}, \qquad
-b^{[l]} \leftarrow b^{[l]} - \alpha db^{[l]}
-\]
+```text
+dZ[2] = A[2] - Y
+dW[2] = (1 / m) · dZ[2] · transpose(A[1])
+db[2] = (1 / m) · sum dZ[2] across all images
+
+dZ[1] = transpose(W[2]) · dZ[2] * ReLU'(Z[1])
+dW[1] = (1 / m) · dZ[1] · transpose(X)
+db[1] = (1 / m) · sum dZ[1] across all images
+```
+
+Here, `*` means element-by-element multiplication, and `ReLU'(z)` is 1 when
+`z > 0` and 0 otherwise.
+
+**Gradient-descent update** (for each layer `l`)
+
+```text
+W[l] = W[l] - learning_rate · dW[l]
+b[l] = b[l] - learning_rate · db[l]
+```
 
 The predicted class is the index with the largest output probability. Accuracy
 is the fraction of predictions that match the labels.
@@ -81,8 +80,11 @@ The notebook expects a digit-classification training CSV at
 first 1,000 as a development set, and uses the rest for training. Pixel values
 are divided by 255.
 
-The dataset is not included in this repository. Add the expected CSV at
-`ds/train.csv` before running the notebook.
+The data was obtained from the input files associated with the Kaggle notebook
+[25 Million Images - 0.99757 MNIST](https://www.kaggle.com/code/cdeotte/25-million-images-0-99757-mnist/input).
+The dataset itself is not included in this repository. Download the
+appropriate training CSV and place it at `ds/train.csv` before running the
+notebook.
 
 ## Run the notebook
 
